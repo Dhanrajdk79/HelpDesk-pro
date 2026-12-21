@@ -226,6 +226,7 @@ The project can be deployed on free plans: **Vercel** (frontend), **Render** (AP
 | [TESTING_REPORT.md](docs/TESTING_REPORT.md) | Test strategy, test cases and actual results |
 | [ROLE_PERMISSION_MATRIX.md](docs/ROLE_PERMISSION_MATRIX.md) | What each role can do, and where it is enforced |
 | [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) | Free deployment on Vercel, Render, Neon and Supabase |
+| [USER_GUIDE.md](docs/USER_GUIDE.md) | Screen-by-screen guide for every role, with screenshots |
 | [PROJECT_WALKTHROUGH.md](docs/PROJECT_WALKTHROUGH.md) | Demo script and presentation notes |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 

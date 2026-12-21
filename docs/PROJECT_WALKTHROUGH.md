@@ -21,7 +21,7 @@ Show the architecture in one sentence: React app → REST API with JWT → Postg
 
 ## 2. Customer journey (3 minutes)
 
-1. **Login page** (`01-login.png`): point out the demo account buttons. Sign in as **Rahul Verma** (customer).
+1. **Login page** (`01-login.png`): sign in as **Rahul Verma** (customer): `rahul.verma@example.test` / `Customer@12345`.
 2. **Dashboard** (`02`): his open, waiting and resolved tickets and recent activity.
 3. **Create Ticket** (`04`): press *Submit* with an empty form to show validation. Then choose *Technical Issue*, priority *High*, subject "Printer shows offline", a description, and attach a PNG. Try to attach a `.txt` file to show it is refused.
 4. The new ticket opens with its reference, for example **TKT-2026-000025**. Explain: references are generated atomically, so two customers submitting at the same moment never get the same number.
