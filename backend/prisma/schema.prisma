@@ -1,0 +1,393 @@
+// HelpDesk Pro - Prisma schema
+// Database: PostgreSQL. All timestamps are stored in UTC.
+// Documentation: docs/DATABASE_DOCUMENTATION.md
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------- enums
+
+enum Role {
+  CUSTOMER
+  SUPPORT_STAFF
+  ADMIN
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TicketStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  WAITING_FOR_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum MessageType {
+  PUBLIC_REPLY
+  INTERNAL_NOTE
+}
+
+enum TicketEventType {
+  CREATED
+  UPDATED
+  STATUS_CHANGED
+  PRIORITY_CHANGED
+  CATEGORY_CHANGED
+  DUE_DATE_CHANGED
+  ASSIGNED
+  REASSIGNED
+  UNASSIGNED
+  TEAM_CHANGED
+  PUBLIC_REPLY
+  INTERNAL_NOTE
+  ATTACHMENT_ADDED
+  RESOLVED
+  REOPENED
+  CLOSED
+  ESCALATED
+}
+
+enum NotificationType {
+  TICKET_CREATED
+  TICKET_ASSIGNED
+  TICKET_REASSIGNED
+  STAFF_REPLIED
+  CUSTOMER_REPLIED
+  PRIORITY_CHANGED
+  STATUS_CHANGED
+  TICKET_RESOLVED
+  TICKET_REOPENED
+  SLA_WARNING
+  TICKET_OVERDUE
+  ESCALATION
+  INTERNAL_NOTE_ADDED
+}
+
+enum EscalationCondition {
+  UNASSIGNED_FOR        // ticket still has no assignee after thresholdMinutes
+  NO_FIRST_RESPONSE     // no public staff reply after thresholdMinutes
+  OVERDUE_BY            // resolution due date passed by thresholdMinutes
+}
+
+enum EscalationAction {
+  NOTIFY_ADMINS
+  NOTIFY_TEAM_LEADS
+  RAISE_PRIORITY
+}
+
+// ---------------------------------------------------------------- people and teams
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  phone        String?
+  role         Role      @default(CUSTOMER)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  memberships         TeamMember[]
+  customerTickets     Ticket[]                  @relation("CustomerTickets")
+  createdTickets      Ticket[]                  @relation("CreatedTickets")
+  assignedTickets     Ticket[]                  @relation("AssignedTickets")
+  messages            TicketMessage[]
+  attachments         TicketAttachment[]
+  assignmentsFrom     TicketAssignmentHistory[] @relation("AssignmentFrom")
+  assignmentsTo       TicketAssignmentHistory[] @relation("AssignmentTo")
+  assignmentsMade     TicketAssignmentHistory[] @relation("AssignmentBy")
+  statusChanges       TicketStatusHistory[]
+  ticketEvents        TicketEvent[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+
+  @@index([role, isActive])
+}
+
+model Team {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members         TeamMember[]
+  tickets         Ticket[]
+  categories      TicketCategory[]
+  assignmentsFrom TicketAssignmentHistory[] @relation("AssignmentFromTeam")
+  assignmentsTo   TicketAssignmentHistory[] @relation("AssignmentToTeam")
+}
+
+// Many-to-many join between Team and User (staff), with a team-lead flag.
+model TeamMember {
+  id        String   @id @default(uuid())
+  teamId    String
+  userId    String
+  isLead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+}
+
+model TicketCategory {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  description   String?
+  isActive      Boolean  @default(true)
+  defaultTeamId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  defaultTeam Team?    @relation(fields: [defaultTeamId], references: [id], onDelete: SetNull)
+  tickets     Ticket[]
+}
+
+// ---------------------------------------------------------------- tickets
+
+model Ticket {
+  id                 String         @id @default(uuid())
+  reference          String         @unique // TKT-YYYY-000001
+  subject            String
+  description        String
+  priority           TicketPriority @default(MEDIUM)
+  status             TicketStatus   @default(OPEN)
+  customerId         String
+  createdById        String
+  categoryId         String
+  assignedToId       String?
+  teamId             String?
+  dueAt              DateTime? // resolution target
+  firstResponseDueAt DateTime? // first response target
+  manualDueDate      Boolean        @default(false)
+  firstResponseAt    DateTime?
+  resolvedAt         DateTime?
+  closedAt           DateTime?
+  resolutionSummary  String?
+  reopenCount        Int            @default(0)
+  slaWarningSentAt   DateTime?
+  overdueNotifiedAt  DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  customer   User           @relation("CustomerTickets", fields: [customerId], references: [id], onDelete: Restrict)
+  createdBy  User           @relation("CreatedTickets", fields: [createdById], references: [id], onDelete: Restrict)
+  category   TicketCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  assignedTo User?          @relation("AssignedTickets", fields: [assignedToId], references: [id], onDelete: SetNull)
+  team       Team?          @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  messages          TicketMessage[]
+  attachments       TicketAttachment[]
+  assignmentHistory TicketAssignmentHistory[]
+  statusHistory     TicketStatusHistory[]
+  events            TicketEvent[]
+  notifications     Notification[]
+  escalations       TicketEscalation[]
+
+  @@index([customerId, status])
+  @@index([assignedToId, status])
+  @@index([teamId, status])
+  @@index([status, dueAt])
+  @@index([createdAt])
+  @@index([categoryId])
+}
+
+// One row per year; lastValue is incremented atomically to generate references.
+model TicketCounter {
+  year      Int @id
+  lastValue Int @default(0)
+}
+
+model TicketMessage {
+  id        String      @id @default(uuid())
+  ticketId  String
+  senderId  String
+  body      String
+  type      MessageType @default(PUBLIC_REPLY)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  ticket      Ticket             @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender      User               @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  attachments TicketAttachment[]
+
+  @@index([ticketId, createdAt])
+}
+
+// Metadata only; the file itself lives in storage under storedName.
+model TicketAttachment {
+  id           String   @id @default(uuid())
+  ticketId     String
+  messageId    String?
+  uploadedById String
+  originalName String
+  storedName   String   @unique
+  mimeType     String
+  sizeBytes    Int
+  isInternal   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  ticket     Ticket         @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  message    TicketMessage? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  uploadedBy User           @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([ticketId])
+  @@index([messageId])
+}
+
+model TicketAssignmentHistory {
+  id           String   @id @default(uuid())
+  ticketId     String
+  fromUserId   String?
+  toUserId     String?
+  fromTeamId   String?
+  toTeamId     String?
+  assignedById String
+  reason       String?
+  createdAt    DateTime @default(now())
+
+  ticket     Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  fromUser   User?  @relation("AssignmentFrom", fields: [fromUserId], references: [id], onDelete: SetNull)
+  toUser     User?  @relation("AssignmentTo", fields: [toUserId], references: [id], onDelete: SetNull)
+  fromTeam   Team?  @relation("AssignmentFromTeam", fields: [fromTeamId], references: [id], onDelete: SetNull)
+  toTeam     Team?  @relation("AssignmentToTeam", fields: [toTeamId], references: [id], onDelete: SetNull)
+  assignedBy User   @relation("AssignmentBy", fields: [assignedById], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt])
+}
+
+model TicketStatusHistory {
+  id          String        @id @default(uuid())
+  ticketId    String
+  fromStatus  TicketStatus?
+  toStatus    TicketStatus
+  changedById String?
+  note        String?
+  createdAt   DateTime      @default(now())
+
+  ticket    Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  changedBy User?  @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+}
+
+// Unified, append-only ticket timeline. isInternal events are never sent to customers.
+model TicketEvent {
+  id          String          @id @default(uuid())
+  ticketId    String
+  actorId     String?
+  action      TicketEventType
+  oldValue    String?
+  newValue    String?
+  description String
+  isInternal  Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  actor  User?  @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model Notification {
+  id          String           @id @default(uuid())
+  recipientId String
+  ticketId    String?
+  type        NotificationType
+  title       String
+  message     String
+  isRead      Boolean          @default(false)
+  readAt      DateTime?
+  createdAt   DateTime         @default(now())
+
+  recipient User    @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  ticket    Ticket? @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, isRead, createdAt])
+}
+
+// ---------------------------------------------------------------- SLA and escalation
+
+model SlaRule {
+  id                   String         @id @default(uuid())
+  priority             TicketPriority @unique
+  firstResponseMinutes Int
+  resolutionMinutes    Int
+  warningPercent       Int            @default(75)
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+}
+
+model EscalationRule {
+  id               String              @id @default(uuid())
+  name             String
+  description      String?
+  condition        EscalationCondition
+  priority         TicketPriority? // null = applies to every priority
+  thresholdMinutes Int
+  action           EscalationAction
+  isActive         Boolean             @default(true)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  escalations TicketEscalation[]
+}
+
+// Records that a rule already fired for a ticket, so it fires only once.
+model TicketEscalation {
+  id        String   @id @default(uuid())
+  ticketId  String
+  ruleId    String
+  createdAt DateTime @default(now())
+
+  ticket Ticket         @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  rule   EscalationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@unique([ticketId, ruleId])
+}
+
+// ---------------------------------------------------------------- audit and settings
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  before     Json?
+  after      Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([actorId])
+}
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

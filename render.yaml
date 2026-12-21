@@ -1,0 +1,40 @@
+# Render Blueprint for the HelpDesk Pro API (free web service).
+# Render dashboard -> New -> Blueprint -> pick your GitHub repository.
+# Values marked "sync: false" are asked for when you create the Blueprint; never commit them.
+# The free instance sleeps after inactivity (first request then takes up to about a minute)
+# and has no persistent disk: use STORAGE_DRIVER=supabase for attachments (see docs/DEPLOYMENT_GUIDE.md).
+services:
+  - type: web
+    name: helpdesk-pro-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npx prisma generate && npm run build
+    # Migrations run on every start, so they also work on the free plan.
+    startCommand: npx prisma migrate deploy && node dist/main.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL # Neon connection string (free Postgres)
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1h
+      - key: FRONTEND_URL # e.g. https://helpdesk-pro.vercel.app
+        sync: false
+      - key: AUTH_RATE_LIMIT
+        value: "10"
+      - key: STORAGE_DRIVER
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: ticket-attachments
+      - key: MAINTENANCE_TOKEN
+        generateValue: true

@@ -1,0 +1,34 @@
+# Optional free scheduler for SLA maintenance on a deployed backend.
+# It calls POST /api/sla/maintenance/cron every 30 minutes (auto-close, SLA warnings,
+# overdue alerts and escalation rules). Without it, maintenance still runs whenever a
+# dashboard is opened (at most once a minute) or when an admin presses "Run SLA maintenance".
+#
+# To turn it on: GitHub repository -> Settings -> Secrets and variables -> Actions, add
+#   HELPDESK_API_URL   e.g. https://helpdesk-pro-api.onrender.com/api
+#   MAINTENANCE_TOKEN  the same value as the backend's MAINTENANCE_TOKEN
+# If the secrets are missing the job does nothing. GitHub may delay scheduled runs and
+# pauses schedules in repositories with no activity for 60 days.
+name: SLA maintenance
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the maintenance endpoint
+        env:
+          API_URL: ${{ secrets.HELPDESK_API_URL }}
+          TOKEN: ${{ secrets.MAINTENANCE_TOKEN }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$TOKEN" ]; then
+            echo "HELPDESK_API_URL or MAINTENANCE_TOKEN secret not set; skipping."
+            exit 0
+          fi
+          # The free Render instance may be asleep; allow time for it to wake up.
+          curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 20 \
+            -X POST "$API_URL/sla/maintenance/cron" -H "X-Maintenance-Token: $TOKEN"

@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+
+# build output and caches
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+frontend/dist/
+
+# environment files (real secrets) - only the .env.example templates are committed
+.env
+.env.*
+!.env.example
+
+# uploaded files (local storage driver) and test uploads
+backend/uploads/
+backend/uploads-test/
+
+# logs and OS/editor files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# release archive
+*.zip
