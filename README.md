@@ -13,16 +13,17 @@ Everything runs on free, open-source software. There are no paid APIs, email or 
 ## Contents
 
 1. [Features](#features)
-2. [Technology](#technology)
-3. [Quick start on Windows 11 (PowerShell)](#quick-start-on-windows-11-powershell)
-4. [Demo accounts](#demo-accounts)
-5. [Useful commands](#useful-commands)
-6. [Project structure](#project-structure)
-7. [Testing](#testing)
-8. [Deployment](#deployment)
-9. [Security](#security)
-10. [Known limitations](#known-limitations)
-11. [Documentation](#documentation)
+2. [Screenshots](#screenshots)
+3. [Technology](#technology)
+4. [Quick start on Windows 11 (PowerShell)](#quick-start-on-windows-11-powershell)
+5. [Demo accounts](#demo-accounts)
+6. [Useful commands](#useful-commands)
+7. [Project structure](#project-structure)
+8. [Testing](#testing)
+9. [Deployment](#deployment)
+10. [Security](#security)
+11. [Known limitations](#known-limitations)
+12. [Documentation](#documentation)
 
 ---
 
@@ -55,6 +56,58 @@ Everything runs on free, open-source software. There are no paid APIs, email or 
 - Append-only audit log, and portal settings (reopen policy, auto-close days and more).
 
 The full rule set is in [docs/ROLE_PERMISSION_MATRIX.md](docs/ROLE_PERMISSION_MATRIX.md). Every permission is checked by the API, not only hidden in the UI.
+
+## Screenshots
+
+All 25 screenshots are in [`screenshots/`](screenshots). For a description of each screen, see the [user guide](docs/USER_GUIDE.md).
+
+### Sign in
+
+<img src="screenshots/01-login.png" alt="Login page" width="800">
+
+### Customer
+
+| Dashboard | My Tickets |
+|---|---|
+| <img src="screenshots/02-customer-dashboard.png" alt="Customer dashboard" width="400"> | <img src="screenshots/03-customer-my-tickets.png" alt="Customer ticket list" width="400"> |
+| **Create Ticket** | **Ticket details** |
+| <img src="screenshots/04-customer-create-ticket.png" alt="Create ticket form" width="400"> | <img src="screenshots/05-customer-ticket-details.png" alt="Customer ticket details" width="400"> |
+| **Notifications** | **Profile** |
+| <img src="screenshots/06-customer-notifications.png" alt="Customer notifications" width="400"> | <img src="screenshots/07-customer-profile.png" alt="Profile page" width="400"> |
+
+### Support staff
+
+| Dashboard | Ticket queue |
+|---|---|
+| <img src="screenshots/08-staff-dashboard.png" alt="Staff dashboard" width="400"> | <img src="screenshots/09-staff-ticket-queue.png" alt="Staff ticket queue" width="400"> |
+| **Unassigned tickets** | **Overdue tickets** |
+| <img src="screenshots/10-staff-unassigned.png" alt="Unassigned tickets" width="400"> | <img src="screenshots/11-staff-overdue.png" alt="Overdue tickets" width="400"> |
+| **Ticket details with internal note** | **My Performance** |
+| <img src="screenshots/12-staff-ticket-details-internal-note.png" alt="Staff ticket details" width="400"> | <img src="screenshots/13-staff-my-performance.png" alt="My performance" width="400"> |
+
+### Administrator
+
+| Dashboard | All tickets |
+|---|---|
+| <img src="screenshots/14-admin-dashboard.png" alt="Admin dashboard" width="400"> | <img src="screenshots/15-admin-all-tickets.png" alt="All tickets" width="400"> |
+| **Users** | **Teams** |
+| <img src="screenshots/16-admin-users.png" alt="Users" width="400"> | <img src="screenshots/17-admin-teams.png" alt="Teams" width="400"> |
+| **Categories** | **SLA settings** |
+| <img src="screenshots/18-admin-categories.png" alt="Categories" width="400"> | <img src="screenshots/19-admin-sla-settings.png" alt="SLA settings" width="400"> |
+| **Reports** | **Audit logs** |
+| <img src="screenshots/20-admin-reports.png" alt="Reports" width="400"> | <img src="screenshots/21-admin-audit-logs.png" alt="Audit logs" width="400"> |
+| **Settings** | |
+| <img src="screenshots/22-admin-settings.png" alt="Portal settings" width="400"> | |
+
+### Reply and internal note, from both sides
+
+| Staff adds a public reply and an internal note | The customer sees only the public reply |
+|---|---|
+| <img src="screenshots/24-flow-staff-reply-and-note.png" alt="Staff reply and internal note" width="400"> | <img src="screenshots/25-flow-customer-sees-public-reply-only.png" alt="Customer sees public reply only" width="400"> |
+
+### Mobile
+
+<img src="screenshots/23-mobile-ticket-queue.png" alt="Ticket queue on a phone" width="300">
 
 ## Technology
 

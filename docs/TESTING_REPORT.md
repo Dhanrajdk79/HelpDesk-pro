@@ -158,9 +158,23 @@ Newman output (clean copy):
 8. Customer has a notification for the reply that does not contain the note.
 9. Customer opening `/admin/users` is redirected to the customer dashboard.
 
+Screenshots taken by the test at steps 5 and 7:
+
+| Staff view: internal note and public reply | Customer view: public reply only |
+|---|---|
+| <img src="../screenshots/24-flow-staff-reply-and-note.png" alt="Staff reply and internal note" width="400"> | <img src="../screenshots/25-flow-customer-sees-public-reply-only.png" alt="Customer sees public reply only" width="400"> |
+
 ### Page smoke test (23 pages)
 
 Customer: dashboard, my tickets, create ticket, ticket details, notifications, profile, an admin URL (redirect) and an unknown URL (404 page). Staff: dashboard, queue, assigned to me, unassigned, overdue, ticket details, my performance, notifications, profile. Admin: dashboard, all tickets, ticket details, create ticket, users, teams, categories, SLA settings, reports, audit logs, settings, notifications. Plus a phone-size (390 × 844) view of the staff queue. The script fails on any console error or warning, uncaught page error or API response of 400 or above.
+
+The screenshots it saves are shown in the [README](../README.md#screenshots) and the [user guide](USER_GUIDE.md).
+
+Screenshots used for the manual checks below:
+
+| Responsive layout (screenshot 23) | Admin dashboard charts (screenshot 14) | Reports charts (screenshot 20) |
+|---|---|---|
+| <img src="../screenshots/23-mobile-ticket-queue.png" alt="Ticket queue on a phone" width="200"> | <img src="../screenshots/14-admin-dashboard.png" alt="Admin dashboard" width="300"> | <img src="../screenshots/20-admin-reports.png" alt="Reports" width="300"> |
 
 ## Manual checks
 

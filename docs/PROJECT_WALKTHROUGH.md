@@ -9,7 +9,7 @@ npm run db:seed    # fresh demo data, relative to today
 npm run dev
 ```
 
-Use three browser windows (or one normal and two private windows) so you can stay signed in as each role. Screenshots of every step are in [`screenshots/`](../screenshots).
+Use three browser windows (or one normal and two private windows) so you can stay signed in as each role. Screenshots of every step are in [`screenshots/`](../screenshots), and the [user guide](USER_GUIDE.md) shows each one with a description.
 
 ---
 
